@@ -163,6 +163,30 @@ This script will:
 
 The script will save the evaluation dataframe as a CSV file in the `bixbench_results/` directory as well as the plots.
 
+### Reproducible majority voting
+
+Majority voting samples up to `k_value` predictions without replacement from each
+question's replicas. All supplied replicas are eligible, including the final one;
+the reference answer is kept separately in `correct_letter`. Ties select the first
+value in NumPy's sorted order. Empty prediction lists return no answer.
+
+Set a sampling seed in the postprocessing YAML to repeat a majority-vote analysis:
+
+```yaml
+majority_vote:
+  run: true
+  k_value: 5
+  seed: 42
+```
+
+The default `seed: null` uses fresh randomness. A fixed seed reproduces sampling
+for the same ordered evaluation dataframe, configuration, and NumPy version; it
+does not seed model generation or MCQ option shuffling. Replica letters must refer
+to the same option ordering for a question before they can be voted together.
+Keep the input CSV, dataset revision, configuration, and environment versions with
+the results. This offline aggregation does not rerun agents or validate their
+biological analyses.
+
 ## Zero-shot Evaluations & Grading
 
 You can run zero-shot evaluations using the `generate_zeroshot_evals.py` script and then grade the responses using the `grade_outputs.py` script. These two scripts:
