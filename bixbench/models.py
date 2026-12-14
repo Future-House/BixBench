@@ -187,6 +187,7 @@ class PaperReplicationConfig(BaseModel):
 class MajorityVoteConfig(BaseModel):
     run: bool = False
     k_value: int = 10
+    seed: int | None = Field(default=None, ge=0)
     groups: dict[str, list[str]] = Field(default_factory=dict)
     group_name_mappings: dict[str, dict[str, str]] = Field(default_factory=dict)
 

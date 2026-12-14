@@ -174,7 +174,7 @@ async def run_majority_vote(
         )
         grouped_df = grouped_df.dropna()
         k_values, means, stds = utils.run_majority_voting(
-            grouped_df, list(range(1, k_value)), k_value
+            grouped_df, list(range(1, k_value)), k_value, seed=config.seed
         )
         run_results[run_name] = (k_values, means, stds)
 

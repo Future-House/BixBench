@@ -493,22 +493,30 @@ def xml_extract(text: str) -> str:
     return match[1] if match else "Z"
 
 
-def majority_vote(row: pd.Series, k: int = 10) -> str | None:
+def majority_vote(
+    row: pd.Series | list[Any], k: int = 10, *, rng: np.random.Generator | None = None
+) -> str | None:
     """Apply majority voting to a series of predictions.
 
     Randomly samples k predictions from the input and returns the most common value.
+    Ties use the first value in NumPy's sorted order, as in the original implementation.
 
     Args:
-        row: Series of predictions
+        row: Predictions only, without the reference answer
         k: Number of predictions to sample
+        rng: Random generator for reproducible sampling
 
     Returns:
         The most common prediction or None if none can be determined
     """
-    # Get all predictions excluding the 'answer' column
-    predictions = row[:-1]
+    if k <= 0:
+        raise ValueError("k must be greater than 0")
+    predictions = row
+    if len(predictions) == 0:
+        return None
     # Randomly sample k predictions without replacement
-    rng = np.random.default_rng()
+    if rng is None:
+        rng = np.random.default_rng()
     sampled_votes = rng.choice(
         predictions, size=min(k, len(predictions)), replace=False
     )
@@ -522,7 +530,11 @@ def majority_vote(row: pd.Series, k: int = 10) -> str | None:
 
 
 def run_majority_voting(
-    grouped_df: pd.DataFrame, k_values: list[int], n_trials: int
+    grouped_df: pd.DataFrame,
+    k_values: list[int],
+    n_trials: int,
+    *,
+    seed: int | None = None,
 ) -> tuple[list[int], list[float], list[float]]:
     """Run majority voting experiments with different k values.
 
@@ -533,16 +545,16 @@ def run_majority_voting(
         grouped_df: Dataframe with predictions grouped by question
         k_values: List of k values to test for majority voting
         n_trials: Number of trials to run for each k value
+        seed: Seed for sampling; repeatable for the same ordered input and NumPy version
 
     Returns:
         Tuple of (k_values, mean accuracies, standard deviations)
     """
-    # Fix: Calculate majority predictions first
-    majority_predictions = grouped_df["llm_answer"].apply(majority_vote)
-
-    # Calculate accuracy
-    accuracy = (majority_predictions == grouped_df["correct_letter"]).mean()
-    print(f"Majority voting accuracy: {accuracy:.2%}")
+    if n_trials <= 0:
+        raise ValueError("n_trials must be greater than 0")
+    if any(k <= 0 for k in k_values):
+        raise ValueError("k values must be greater than 0")
+    rng = np.random.default_rng(seed)
 
     # Run multiple trials for different k values
     accuracies = {k: [] for k in k_values}
@@ -551,7 +563,7 @@ def run_majority_voting(
         for _ in range(n_trials):
             # Apply majority voting with current k to each row
             predictions = grouped_df["llm_answer"].apply(
-                lambda x, k_value=k: majority_vote(x, k=k_value)
+                lambda x, k_value=k: majority_vote(x, k=k_value, rng=rng)
             )
 
             # Calculate and store accuracy
